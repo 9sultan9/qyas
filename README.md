@@ -31,6 +31,24 @@ flowchart LR
 
 Everything in the generation path runs on-premises. No institutional data leaves the network.
 
+## Public sample in this repository
+
+A sanitized, runnable sample of the retrieval core — fully synthetic data, no institutional records or employer code:
+
+- [`docs/architecture.md`](docs/architecture.md) — system view, design constraints (zero egress, grounded output, tenant isolation), and request flow.
+- [`docs/retrieval-evaluation.md`](docs/retrieval-evaluation.md) — how retrieval quality, grounding, refusal, and tenant isolation are measured.
+- [`src/retrieval_demo.py`](src/retrieval_demo.py) — chunking, tenant-scoped TF-IDF retrieval, citation-grounded drafts, and insufficient-evidence refusal, with zero dependencies.
+- [`tests/test_retrieval_demo.py`](tests/test_retrieval_demo.py) — tests asserting ranking, zero cross-tenant leakage, and refusal behaviour.
+- [`.github/workflows/ci.yml`](.github/workflows/ci.yml) — CI runs the tests and demo on every push.
+
+Run it yourself:
+
+```bash
+python -m src.retrieval_demo
+```
+
+In production, TF-IDF stands in for Chroma vector search over embeddings and the draft assembly is performed by a local Qwen model via Ollama, behind the same tenant-scoped, citation-first contract.
+
 ## My role
 
 Idea owner, interface designer, and sole engineer. I proposed the concept to department management during cooperative training at NCVC, indexed the DGA standards, designed the interface, and built the prototype end to end.
