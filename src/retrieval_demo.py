@@ -18,6 +18,10 @@ and zero dependencies, so it runs anywhere:
 4. Grounded answer -- the demo assembles an evidence-cited draft and
                       refuses to answer when retrieval finds nothing,
                       instead of letting the model improvise.
+5. Arabic text     -- normalization folds hamza/alef variants, teh
+                      marbuta, alef maksura, diacritics, and tatweel
+                      so Arabic queries match documents written with
+                      different orthographic conventions.
 
 No institutional data, internal documents, credentials, or employer
 code is included. Run it with:
@@ -69,6 +73,16 @@ SYNTHETIC_DOCUMENTS = [
         ),
     },
     {
+        "tenant": "tenant-a",
+        "source": "synthetic-standard-ar1",
+        "title": "متطلب إتاحة الخدمات الرقمية",
+        "text": (
+            "تلتزم الجهة بمراقبة إتاحة الخدمات الرقمية ونشر تقارير "
+            "شهرية عن نسبة التشغيل، مع توثيق الحوادث المؤثرة في "
+            "الإتاحة وزمن معالجتها."
+        ),
+    },
+    {
         "tenant": "tenant-b",
         "source": "synthetic-evidence-b1",
         "title": "Tenant B availability evidence",
@@ -93,8 +107,33 @@ class Chunk:
     tokens: Counter = field(default_factory=Counter)
 
 
+# Arabic orthographic variants that carry no retrieval meaning. Folding
+# them lets a query typed with one convention ("الاتاحه") match a
+# document written with another ("الإتاحة") — the common case in Saudi
+# institutional corpora, where hamza and teh-marbuta usage is inconsistent.
+_ARABIC_FOLD = str.maketrans(
+    {
+        "إ": "ا",
+        "أ": "ا",
+        "آ": "ا",
+        "ٱ": "ا",
+        "ة": "ه",
+        "ى": "ي",
+        "ؤ": "و",
+        "ئ": "ي",
+        "ـ": "",  # tatweel (kashida)
+    }
+)
+_DIACRITICS = re.compile(r"[ً-ٰٟ]")
+
+
+def normalize_arabic(text: str) -> str:
+    """Fold Arabic orthographic variants for retrieval matching."""
+    return _DIACRITICS.sub("", text).translate(_ARABIC_FOLD)
+
+
 def tokenize(text: str) -> list[str]:
-    return re.findall(r"[a-z0-9]+", text.lower())
+    return re.findall(r"[a-z0-9؀-ۿ]+", normalize_arabic(text.lower()))
 
 
 def chunk_document(doc: dict, max_words: int = 60) -> list[Chunk]:
